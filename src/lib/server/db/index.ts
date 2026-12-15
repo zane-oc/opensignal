@@ -7,20 +7,36 @@ import * as schema from './schema';
  * 本地 SQLite 数据库连接（仅服务端）
  *
  * - 文件位置：data/opensignal.db（相对项目根目录）
- * - 驱动：@libsql/client 的本地文件模式，走预编译原生绑定，
- *   无需 gcc / make 等编译工具，适配当前 Android ARM64 proot 环境。
- * - 本模块位于 $lib/server，SvelteKit 会阻止它被打包进浏览器端代码；
- *   请勿在客户端组件中导入。
+ * - 驱动：@libsql/client 本地文件模式，预编译原生绑定，无需 gcc / make
+ * - 本模块位于 $lib/server，SvelteKit 会阻止它进入浏览器端产物
+ *
+ * 连接级 PRAGMA（已在本机驱动上逐项验证：WAL / busy_timeout / foreign_keys 均生效）
+ * - journal_mode = WAL     读写并发更友好
+ * - busy_timeout = 5000ms  写锁等待，避免 SQLITE_BUSY 直接报错
+ * - foreign_keys = ON      SQLite 默认关闭外键，必须显式开启
+ * - synchronous = NORMAL   WAL 下的推荐折中
  */
 
 export const DATA_DIR = 'data';
 export const DATABASE_FILE = `${DATA_DIR}/opensignal.db`;
 
-function createDb() {
+const PRAGMAS = [
+	'PRAGMA journal_mode = WAL',
+	'PRAGMA busy_timeout = 5000',
+	'PRAGMA foreign_keys = ON',
+	'PRAGMA synchronous = NORMAL'
+] as const;
+
+async function setup() {
 	// 首次启动时目录可能不存在；mkdirSync 幂等，不会覆盖已有文件
 	mkdirSync(DATA_DIR, { recursive: true });
 
 	const sqlite = createClient({ url: `file:${DATABASE_FILE}` });
+
+	for (const pragma of PRAGMAS) {
+		await sqlite.execute(pragma);
+	}
+
 	const db = drizzle(sqlite, { schema });
 
 	return { sqlite, db };
@@ -28,10 +44,10 @@ function createDb() {
 
 // 开发模式下模块可能被重复求值，用 globalThis 复用单例，避免句柄泄漏
 const globalForDb = globalThis as typeof globalThis & {
-	__opensignalDb?: ReturnType<typeof createDb>;
+	__opensignalDb?: Awaited<ReturnType<typeof setup>>;
 };
 
-const instance = globalForDb.__opensignalDb ?? createDb();
+const instance = globalForDb.__opensignalDb ?? (await setup());
 globalForDb.__opensignalDb = instance;
 
 /** Drizzle 实例：db.select() / db.insert() / db.transaction() ... */
