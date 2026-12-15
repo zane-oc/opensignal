@@ -56,7 +56,7 @@
 		</label>
 		<label class="field">
 			<span class="label">颜色（#RRGGBB）</span>
-			<input type="text" name="color" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#38bdf8" />
+			<input type="text" name="color" maxlength="7" pattern={"#[0-9a-fA-F]{6}"} placeholder="#38bdf8" />
 		</label>
 		<label class="field">
 			<span class="label">图标标识（可选）</span>
@@ -103,7 +103,7 @@
 				</label>
 				<label class="field">
 					<span class="label">颜色（#RRGGBB）</span>
-					<input type="text" name="color" maxlength="7" pattern="#[0-9a-fA-F]{6}" value={category.color ?? ''} />
+					<input type="text" name="color" maxlength="7" pattern={"#[0-9a-fA-F]{6}"} value={category.color ?? ''} />
 				</label>
 				<label class="field">
 					<span class="label">图标标识</span>
