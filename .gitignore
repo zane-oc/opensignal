@@ -28,3 +28,6 @@ vite.config.ts.timestamp-*
 /data/*.db-journal
 /data/*.db-wal
 /data/*.db-shm
+/data/backups/
+/data/uploads/
+/data/.session-secret

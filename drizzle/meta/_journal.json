@@ -15,6 +15,13 @@
       "when": 1797324346164,
       "tag": "0001_audit_logs_immutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797325328245,
+      "tag": "0002_core_events_enum_and_sensitivity",
+      "breakpoints": true
     }
   ]
 }

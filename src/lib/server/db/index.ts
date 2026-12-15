@@ -1,7 +1,4 @@
-import { mkdirSync } from 'node:fs';
-import { createClient } from '@libsql/client';
-import { drizzle } from 'drizzle-orm/libsql';
-import * as schema from './schema';
+import { createDatabase, schema } from './client';
 
 /**
  * 本地 SQLite 数据库连接（仅服务端）
@@ -20,26 +17,9 @@ import * as schema from './schema';
 export const DATA_DIR = 'data';
 export const DATABASE_FILE = `${DATA_DIR}/opensignal.db`;
 
-const PRAGMAS = [
-	'PRAGMA journal_mode = WAL',
-	'PRAGMA busy_timeout = 5000',
-	'PRAGMA foreign_keys = ON',
-	'PRAGMA synchronous = NORMAL'
-] as const;
-
 async function setup() {
-	// 首次启动时目录可能不存在；mkdirSync 幂等，不会覆盖已有文件
-	mkdirSync(DATA_DIR, { recursive: true });
-
-	const sqlite = createClient({ url: `file:${DATABASE_FILE}` });
-
-	for (const pragma of PRAGMAS) {
-		await sqlite.execute(pragma);
-	}
-
-	const db = drizzle(sqlite, { schema });
-
-	return { sqlite, db };
+	const { client, db } = await createDatabase(DATABASE_FILE);
+	return { sqlite: client, db };
 }
 
 // 开发模式下模块可能被重复求值，用 globalThis 复用单例，避免句柄泄漏

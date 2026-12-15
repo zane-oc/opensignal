@@ -79,17 +79,21 @@ export const EVIDENCE_TYPES = [
 export const EVIDENCE_VERIFICATION_STATUSES = [
 	'unverified',
 	'pending',
+	'partially_verified',
 	'verified',
-	'rejected',
-	'disputed'
+	'disputed',
+	'debunked'
 ] as const;
 export const UPDATE_TYPES = [
+	'created',
 	'correction',
 	'new_info',
 	'status_change',
 	'evidence_added',
 	'clarification',
-	'retraction'
+	'retraction',
+	'verification_result',
+	'moderation_action'
 ] as const;
 export const VOTE_STANCES = ['support', 'oppose', 'unsure'] as const;
 export const COMMENT_STATUSES = ['visible', 'hidden', 'deleted'] as const;
@@ -104,11 +108,13 @@ export const REPORT_REASONS = [
 ] as const;
 export const REPORT_STATUSES = ['open', 'triaged', 'resolved', 'rejected'] as const;
 export const NOTIFICATION_TYPES = [
+	'comment',
 	'comment_reply',
 	'mention',
 	'event_vote',
 	'evidence_verified',
 	'event_status',
+	'event_update',
 	'report_resolved',
 	'moderation',
 	'system'
@@ -119,7 +125,8 @@ export const MODERATION_TARGET_TYPES = [
 	'evidence',
 	'update',
 	'user',
-	'report'
+	'report',
+	'category'
 ] as const;
 export const MODERATION_ACTIONS = [
 	'approve',
@@ -133,7 +140,14 @@ export const MODERATION_ACTIONS = [
 	'ban',
 	'verify_evidence',
 	'reject_evidence',
-	'dismiss_report'
+	'dismiss_report',
+	'resolve_report',
+	'set_event_status',
+	'set_evidence_status',
+	'role_change',
+	'unban',
+	'note',
+	'category_update'
 ] as const;
 
 /** 事件公开有效期上限：365 天（秒） */
@@ -319,6 +333,8 @@ export const events = sqliteTable(
 		evidenceStatus: text('evidence_status', { enum: EVIDENCE_STATUSES })
 			.notNull()
 			.default('unverified'),
+		/** 敏感事件：公开坐标在写入前按网格模糊，不保留精确坐标 */
+		isSensitive: integer('is_sensitive', { mode: 'boolean' }).notNull().default(false),
 
 		latitude: real('latitude').notNull(),
 		longitude: real('longitude').notNull(),
