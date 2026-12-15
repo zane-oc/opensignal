@@ -12,9 +12,6 @@ OpenSignal v1 core event platform: a global public event map, event publishing a
 evidence submission and verification, three-level comments, community stance voting,
 reporting and moderation, in-app notifications, account anonymization, and real Passkey authentication.
 
-OpenSignal 第一版核心事件平台：全球公开事件地图、事件发布与检索、证据提交与核实、
-三层评论、社区立场投票、举报与审核后台、站内通知、账户匿名化，以及真实 Passkey 认证。
-
 ---
 
 ## English
