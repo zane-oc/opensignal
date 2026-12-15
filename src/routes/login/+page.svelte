@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { describePasskeyError, passkeyHostIssue, type PasskeyHostIssue } from '#lib/passkey';
 
 	let handle = $state('');
 	let busy = $state(false);
 	let error = $state('');
 	let supported = $state(true);
+	let envIssue = $state<PasskeyHostIssue | null>(null);
 
 	function nextUrl(): string {
 		const candidate = page.url.searchParams.get('next');
@@ -25,6 +27,7 @@
 	onMount(async () => {
 		const { browserSupportsWebAuthn } = await import('@simplewebauthn/browser');
 		supported = browserSupportsWebAuthn();
+		envIssue = passkeyHostIssue();
 	});
 
 	async function login() {
@@ -53,12 +56,7 @@
 			}
 			window.location.href = nextUrl();
 		} catch (err) {
-			const message = err instanceof Error ? err.message : '登录失败';
-			if (/cancel|abort|NotAllowed/i.test(message)) {
-				error = '你取消了 Passkey 验证，或验证超时，请重试。';
-			} else {
-				error = message || '登录失败，请重试';
-			}
+			error = describePasskeyError(err, '登录失败，请重试');
 		} finally {
 			busy = false;
 		}
@@ -83,6 +81,14 @@
 	{#if !supported}
 		<div class="alert error">当前浏览器不支持 WebAuthn / Passkey。请使用较新的 Chrome、Edge、Safari 或 Firefox。</div>
 	{/if}
+	{#if envIssue}
+		<div class="alert warn" role="alert">
+			{envIssue.message}
+			{#if envIssue.url}
+				<br /><a href={envIssue.url}>打开 {envIssue.url}</a>
+			{/if}
+		</div>
+	{/if}
 	{#if error}
 		<div class="alert error" role="alert">{error}</div>
 	{/if}
@@ -100,7 +106,7 @@
 			/>
 			<span class="hint">填写用户名会只提示该账户已注册的 Passkey；不填写则由系统选择可用的 Passkey。</span>
 		</label>
-		<button type="submit" class="btn btn-primary" disabled={busy || !supported}>
+		<button type="submit" class="btn btn-primary" disabled={busy || !supported || Boolean(envIssue)}>
 			{busy ? '等待 Passkey 验证…' : '使用 Passkey 登录'}
 		</button>
 		<div class="divider"></div>
@@ -112,8 +118,8 @@
 	<div class="card info-card small muted">
 		<p class="strong">开发环境与生产部署</p>
 		<p>
-			Passkey 只在安全上下文中可用。开发阶段可在 <code>http://localhost</code> 或
-			<code>http://127.0.0.1</code> 验证；通过局域网 IP 的 HTTP 访问时浏览器会拒绝 Passkey。
+			Passkey 只在安全上下文中可用，且不支持 IP 地址。本地开发请使用
+			<code>http://localhost:3000</code>（不要使用 <code>127.0.0.1</code> 或其他 IP）；
 			生产部署必须使用 HTTPS 域名，并配置 <code>APP_ORIGIN</code> 与至少 32 字符的
 			<code>SESSION_SECRET</code>。
 		</p>

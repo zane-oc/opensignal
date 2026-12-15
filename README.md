@@ -13,7 +13,9 @@ pnpm install
 pnpm dev --host 127.0.0.1 --port 3000
 ```
 
-- 开发地址：`http://localhost:3000` 或 `http://127.0.0.1:3000`
+- 开发地址（尤其是使用 Passkey 时）：`http://localhost:3000`
+  本地开发服务器监听 127.0.0.1，但浏览器访问 `http://127.0.0.1:3000` 时会自动跳转到 `http://localhost:3000`；
+  WebAuthn / Passkey 不接受 IP 地址作为 RP ID，请勿直接使用 IP 地址完成注册或登录。
 - 数据库：`data/opensignal.db`（已在 `.gitignore` 中，绝不提交）
 - 上传目录：`data/uploads/`（已在 `.gitignore` 中）
 - 开发环境未设置 `SESSION_SECRET` 时，会在 `data/.session-secret` 生成仅本机可读的随机密钥
@@ -48,8 +50,8 @@ pnpm dev --host 127.0.0.1 --port 3000
   `@simplewebauthn/browser`），验证 challenge、origin、RP ID、签名、用户验证标志与凭据归属。
 - 不使用用户名密码，不提供模拟登录；会话 Cookie `os_session` 为 `HttpOnly`、`SameSite=Lax`，
   HTTPS 下自动带 `Secure`；数据库只保存 token 的 SHA-256 哈希。
-- 开发环境 `http://localhost` / `http://127.0.0.1` 是 WebAuthn 的安全上下文例外，可验证 Passkey。
-  通过局域网 IP 的 HTTP 访问时浏览器会拒绝 Passkey。
+- 开发环境必须通过 `http://localhost:3000` 验证 Passkey；`127.0.0.1` 等其他 IP 地址不被 WebAuthn 接受。
+  通过局域网 IP 的 HTTP 访问时浏览器也会拒绝 Passkey。
 - 生产环境必须使用 HTTPS 域名并配置 `APP_ORIGIN` 与 `SESSION_SECRET`；
   `APP_ORIGIN` 与浏览器地址不一致会导致 WebAuthn origin 校验失败。
 - 首次管理员：先通过 `/register` 注册账户，再在服务器执行：

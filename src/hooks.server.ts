@@ -1,7 +1,9 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import {
 	SESSION_COOKIE,
+	isProduction,
 	isSecureOrigin,
+	readEnv,
 	resolveOrigin
 } from './lib/server/config';
 import { db } from './lib/server/db';
@@ -31,6 +33,23 @@ const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export const handle: Handle = async ({ event, resolve }) => {
 	await ensureStarted();
+
+	// 本地开发通过 IP 访问时自动跳转到 localhost，避免 WebAuthn 因 IP 域名不可用而失败。
+	if (
+		!isProduction() &&
+		!readEnv('APP_ORIGIN') &&
+		(event.request.method === 'GET' || event.request.method === 'HEAD') &&
+		['127.0.0.1', '[::1]', '::1'].includes(event.url.hostname) &&
+		!event.url.pathname.startsWith('/api/') &&
+		(event.request.headers.get('accept') ?? '').includes('text/html')
+	) {
+		const target = new URL(event.url);
+		target.hostname = 'localhost';
+		return new Response(null, {
+			status: 302,
+			headers: { location: target.toString(), 'cache-control': 'no-store' }
+		});
+	}
 
 	if (MUTATING.has(event.request.method)) {
 		const origin = event.request.headers.get('origin');

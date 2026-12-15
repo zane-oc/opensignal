@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import type { PageData } from './$types';
 	import LocalTime from '#lib/components/LocalTime.svelte';
+	import { describePasskeyError, passkeyHostIssue, type PasskeyHostIssue } from '#lib/passkey';
 
 	interface ActionForm {
 		code?: string;
@@ -16,6 +17,7 @@
 	let { data }: { data: PageData } = $props();
 	const form = $derived((page.form ?? null) as ActionForm | null);
 	let supported = $state(true);
+	let envIssue = $state<PasskeyHostIssue | null>(null);
 	let newNickname = $state('');
 	let addBusy = $state(false);
 	let addMessage = $state('');
@@ -24,6 +26,7 @@
 	onMount(async () => {
 		const { browserSupportsWebAuthn } = await import('@simplewebauthn/browser');
 		supported = browserSupportsWebAuthn();
+		envIssue = passkeyHostIssue();
 	});
 
 	async function addPasskey() {
@@ -55,10 +58,7 @@
 			addMessage = '新的 Passkey 已添加，可在下次登录时使用。';
 			await invalidateAll();
 		} catch (err) {
-			const message = err instanceof Error ? err.message : '添加失败';
-			addError = /cancel|abort|NotAllowed/i.test(message)
-				? '你取消了 Passkey 创建或操作超时，请重试。'
-				: message || '添加失败，请重试';
+			addError = describePasskeyError(err, '添加失败，请重试');
 		} finally {
 			addBusy = false;
 		}
@@ -174,12 +174,20 @@
 		{#if !supported}
 			<div class="alert error">当前浏览器不支持 WebAuthn / Passkey。</div>
 		{/if}
+		{#if envIssue}
+			<div class="alert warn" role="alert">
+				{envIssue.message}
+				{#if envIssue.url}
+					<br /><a href={envIssue.url}>打开 {envIssue.url}</a>
+				{/if}
+			</div>
+		{/if}
 		<div class="add-passkey">
 			<label class="field">
 				<span class="label">新 Passkey 名称（可选）</span>
 				<input type="text" bind:value={newNickname} maxlength="60" placeholder="例如 手机 / 笔记本 / 安全密钥" />
 			</label>
-			<button type="button" class="btn btn-primary" onclick={addPasskey} disabled={addBusy || !supported}>
+			<button type="button" class="btn btn-primary" onclick={addPasskey} disabled={addBusy || !supported || Boolean(envIssue)}>
 				{addBusy ? '等待创建 Passkey…' : '添加 Passkey'}
 			</button>
 		</div>

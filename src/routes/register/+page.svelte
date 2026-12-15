@@ -1,17 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Captcha from '#lib/components/Captcha.svelte';
+	import { describePasskeyError, passkeyHostIssue, type PasskeyHostIssue } from '#lib/passkey';
 
 	let handle = $state('');
 	let displayName = $state('');
 	let busy = $state(false);
 	let error = $state('');
 	let supported = $state(true);
+	let envIssue = $state<PasskeyHostIssue | null>(null);
 	let formElement: HTMLFormElement | undefined = $state();
 
 	onMount(async () => {
 		const { browserSupportsWebAuthn } = await import('@simplewebauthn/browser');
 		supported = browserSupportsWebAuthn();
+		envIssue = passkeyHostIssue();
 	});
 
 	async function register() {
@@ -48,12 +51,7 @@
 			}
 			window.location.href = '/';
 		} catch (err) {
-			const message = err instanceof Error ? err.message : '注册失败';
-			if (/cancel|abort|NotAllowed/i.test(message)) {
-				error = '你取消了 Passkey 创建，或操作超时，请重试。';
-			} else {
-				error = message || '注册失败，请重试';
-			}
+			error = describePasskeyError(err, '注册失败，请重试');
 		} finally {
 			busy = false;
 		}
@@ -74,6 +72,14 @@
 
 	{#if !supported}
 		<div class="alert error">当前浏览器不支持 WebAuthn / Passkey。请使用较新的 Chrome、Edge、Safari 或 Firefox。</div>
+	{/if}
+	{#if envIssue}
+		<div class="alert warn" role="alert">
+			{envIssue.message}
+			{#if envIssue.url}
+				<br /><a href={envIssue.url}>打开 {envIssue.url}</a>
+			{/if}
+		</div>
 	{/if}
 	{#if error}
 		<div class="alert error" role="alert">{error}</div>
@@ -116,7 +122,7 @@
 			/>
 		</label>
 		<Captcha />
-		<button type="submit" class="btn btn-primary" disabled={busy || !supported}>
+		<button type="submit" class="btn btn-primary" disabled={busy || !supported || Boolean(envIssue)}>
 			{busy ? '等待创建 Passkey…' : '创建 Passkey 并注册'}
 		</button>
 		<div class="divider"></div>
@@ -125,8 +131,8 @@
 
 	<div class="card small muted">
 		<p>
-			注册要求浏览器支持 Passkey（WebAuthn）。开发环境可使用 <code>localhost</code> 或
-			<code>127.0.0.1</code>；生产环境需要 HTTPS 域名并正确配置 <code>APP_ORIGIN</code>、
+			注册要求浏览器支持 Passkey（WebAuthn）。开发环境请使用
+			<code>http://localhost:3000</code>（Passkey 不支持 IP 地址）；生产环境需要 HTTPS 域名并正确配置 <code>APP_ORIGIN</code>、
 			<code>RP_ID</code>（可选）与 <code>SESSION_SECRET</code>。
 		</p>
 	</div>
